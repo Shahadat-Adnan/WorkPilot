@@ -26,6 +26,18 @@ RUN curl -fsSL https://ollama.com/install.sh | sh
 ENV OLLAMA_MODELS=/app/.ollama
 
 COPY requirements.txt .
+
+# sentence-transformers depends on torch, and PyPI's default Linux
+# wheel for torch bundles full CUDA/cuDNN support — several GB of GPU
+# libraries this app never touches, since Ollama (a separate binary)
+# handles all actual LLM inference, and torch here only ever runs a
+# small CPU embedding model (bge-small). Installing the CPU-only build
+# FIRST, from PyTorch's own CPU wheel index, means the later `pip
+# install -r requirements.txt` sees torch already satisfied and won't
+# pull the CUDA version instead. This alone should cut the image by
+# several GB.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
 RUN pip install --no-cache-dir -r requirements.txt
 
 # NOTE: no `playwright install --with-deps chromium` here anymore.
