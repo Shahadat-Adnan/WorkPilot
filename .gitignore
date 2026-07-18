@@ -1,0 +1,25 @@
+# Secrets — never commit real keys. .env.example is the safe-to-commit template.
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+venv/
+.venv/
+
+# Data (large/regenerable — vectorstore is rebuilt by ingestion, archives are timestamped dumps)
+data/vectorstore/
+data/archive/
+data/raw/
+data/current/
+
+# Logs
+logs/*.log
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

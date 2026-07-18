@@ -1,0 +1,615 @@
+/* ── Design tokens ─────────────────────────────────────────────────── */
+:root {
+  --ink:      #2A1810;
+  --ink-sub:  #7A5B4C;
+  --mist:     #8A7367;
+  --mist-dim: #B0876F;
+  --paper:    #FFFFFF;
+  --panel:    #FFF9F7;
+  --border:   #F3D2C4;
+  --border-strong: #E88B6B;
+  --red:      #E13B2E;
+  --red-dark: #C4351F;
+  --success:  #3B9A5C;
+  --danger:   #C4351F;
+
+  --font-display: "Fraunces", serif;
+  --font-body:    "IBM Plex Sans", sans-serif;
+  --font-mono:    "IBM Plex Mono", monospace;
+
+  --radius-lg: 20px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+
+  /* Locked palette: thin white band at top, easing through coral,
+     landing on a deeper burnt red/orange at the bottom. */
+  --app-bg: linear-gradient(165deg, #FFFFFF 0%, #FDE2D9 15%, #F7B9A6 40%, #EB8266 68%, #D95738 100%);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--app-bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* ── App shell ─────────────────────────────────────────────────────── */
+/* Top bar (full width, always visible) stacked above a flex row of
+   sidebar + chat. Collapsing the sidebar only ever changes its own
+   width — the top bar and the chat column are never touched, which is
+   what keeps this bug-free (no absolute positioning, no grid track
+   quirks). */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* ── Top bar ───────────────────────────────────────────────────────── */
+.topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.sidebar-toggle {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sidebar-toggle:hover { border-color: var(--border-strong); }
+
+.brand-text h1 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.brand-sub {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--mist-dim);
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────────── */
+/* Plain flex child. Collapsing it removes it from the flex row
+   entirely via display:none — .chat (flex: 1) then simply takes 100%
+   on its own, guaranteed, with no width-animation edge cases. */
+.sidebar {
+  width: 268px;
+  flex-shrink: 0;
+  background: var(--paper);
+  border-right: 1px solid var(--border);
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+.app.sidebar-collapsed .sidebar {
+  display: none;
+}
+
+.sidebar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+/* Dropdown sections (General info / Sample queries). Native
+   details/summary — no JS needed for the open/close behavior. */
+.dropdown {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.dropdown summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 14px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--red-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dropdown summary::-webkit-details-marker { display: none; }
+.dropdown summary::after {
+  content: "";
+  width: 7px; height: 7px;
+  border-right: 1.5px solid var(--red-dark);
+  border-bottom: 1.5px solid var(--red-dark);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+.dropdown[open] summary::after {
+  transform: rotate(-135deg);
+}
+.dropdown-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* "Sample queries" is the one dropdown that should grow to fill
+   leftover sidebar height so its example list can scroll internally,
+   same role .panel-grow played before this was wrapped in a dropdown. */
+.dropdown-grow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dropdown-grow[open] {
+  min-height: 120px;
+}
+.dropdown-body-grow {
+  flex: 1;
+  min-height: 0;
+}
+.dropdown-body-grow .panel-grow {
+  height: 100%;
+}
+
+/* Panels no longer need their own border/background/radius when
+   they're inside a dropdown-body — the dropdown itself already
+   provides that container styling. */
+.dropdown-body .panel {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.dropdown-body .panel + .panel {
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--mist);
+  padding: 2px 2px 0;
+}
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--mist-dim);
+  transition: background 0.3s;
+}
+.status-dot.online { background: var(--success); box-shadow: 0 0 6px 1px rgba(59,154,92,0.4); }
+.status-dot.busy   { background: var(--red); box-shadow: 0 0 6px 1px rgba(225,59,46,0.35); }
+.status-dot.error  { background: var(--danger); }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  padding: 14px 14px 16px;
+}
+.panel-grow { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.panel-grow .example-list { overflow-y: auto; }
+
+.panel h2 {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--red-dark);
+  margin: 0 0 10px;
+}
+
+.stat-list { margin: 0; }
+.stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+.stat:last-child { border-bottom: none; }
+.stat dt { color: var(--mist); margin: 0; }
+.stat dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  text-align: right;
+}
+
+.example-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.example-list li {
+  font-size: 12.5px;
+  color: var(--mist);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.example-list li:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.btn-ghost {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--mist);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.btn-ghost:hover {
+  border-color: var(--border-strong);
+  color: var(--red-dark);
+  background: var(--panel);
+}
+
+/* ── Chat column ───────────────────────────────────────────────────── */
+/* Standard chat-app flex pattern: .chat is a column that fills the
+   available height. Before the first message, justify-content:center
+   centers its two children (chat-scroll + composer-dock) as a group in
+   the middle of the screen. Once .chat--active is set, chat-scroll
+   becomes flex:1 and absorbs all the space, which is what pins the
+   composer to the bottom — no auto-margin tricks, no manual offsets. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+}
+.chat:not(.chat--active) {
+  justify-content: center;
+}
+
+.chat-scroll {
+  overflow-y: auto;
+  padding: 28px 0 8px;
+}
+.chat--active .chat-scroll {
+  flex: 1;
+}
+
+.welcome {
+  max-width: 560px;
+  margin: 0 auto 28px;
+  text-align: center;
+  padding: 0 24px;
+}
+.welcome h2 {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.welcome p {
+  color: var(--ink-sub);
+  font-size: 14px;
+  margin: 0;
+}
+
+.msg-row {
+  max-width: 760px;
+  margin: 0 auto 18px;
+  padding: 0 24px;
+  display: flex;
+}
+.msg-row.user { justify-content: flex-end; }
+
+.bubble {
+  border-radius: var(--radius-lg);
+  padding: 13px 16px;
+  font-size: 14.5px;
+  max-width: 620px;
+  box-shadow: 0 8px 20px rgba(120, 40, 20, 0.08);
+}
+.msg-row.assistant .bubble {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-top-left-radius: 4px;
+  color: var(--ink);
+}
+.msg-row.user .bubble {
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-top-right-radius: 4px;
+  color: #FFF6F0;
+  box-shadow: none;
+}
+
+.bubble p { margin: 0 0 10px; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble strong { color: inherit; font-weight: 600; }
+.bubble h2, .bubble h3 {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  color: var(--red-dark);
+  margin: 14px 0 8px;
+}
+.bubble h3:first-child, .bubble h2:first-child { margin-top: 0; }
+.bubble ul, .bubble ol { margin: 6px 0 12px; padding-left: 20px; }
+.bubble li { margin-bottom: 4px; }
+.bubble a { color: var(--red-dark); text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+.bubble a:hover { border-bottom-color: var(--red-dark); }
+.bubble hr {
+  border: none;
+  border-top: 1px dashed var(--border);
+  margin: 14px 0;
+}
+.bubble em { color: var(--mist); font-style: normal; font-size: 13px; }
+
+/* Job-search results need the full column width (skill-chip grids, wide
+   cards) — the normal narrow chat-bubble box would just add a second,
+   mismatched border around the board. When a message contains a
+   .results-board, drop the bubble's own box entirely and widen the row
+   so the board's left/right edges land exactly where the composer's do:
+   760px content width, same as .composer's max-width, once you subtract
+   this row's own 24px+24px padding from its 808px cap. This must come
+   after .msg-row.assistant .bubble above — same selector specificity,
+   and CSS ties resolve in source order. */
+.msg-row:has(.results-board) {
+  max-width: 808px;
+}
+.msg-row:has(.results-board) .bubble {
+  max-width: 100%;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* Search-result formatting — one continuous board (matching the
+   reference layout exactly) containing the summary line, one or more
+   location headings, and a white job-card per role. */
+.results-board {
+  background: #FBF3E7;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin: 4px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.results-summary { font-size: 14px; color: var(--ink); }
+.location-heading {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--red-dark);
+  letter-spacing: 0.01em;
+}
+
+.job-card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 4px 14px rgba(120, 40, 20, 0.07);
+}
+
+.job-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.job-card-left { display: flex; flex-direction: column; gap: 3px; }
+.job-badge {
+  align-self: flex-start;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mist);
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 3px 10px;
+  margin-bottom: 4px;
+}
+.job-title {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink);
+}
+.job-company { font-weight: 600; font-size: 14px; color: var(--ink); }
+.job-location { font-size: 12.5px; color: var(--mist); }
+
+.bubble a.job-btn-primary {
+  font-family: var(--font-body);
+  text-decoration: none;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s;
+  align-self: flex-start;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: #2F5FA8;
+  padding: 9px 18px;
+  border: none;
+}
+.bubble a.job-btn-primary:hover { background: #274E8C; color: #FFFFFF; }
+
+.job-skills-label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.job-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -4px;
+}
+.skill-chip {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 20px;
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+}
+.skill-chip-logo {
+  display: inline-block;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.job-footer { font-size: 12.5px; color: var(--mist); }
+
+.badge-row {
+  max-width: 760px;
+  margin: -10px auto 18px;
+  padding: 0 24px;
+  display: flex;
+  gap: 8px;
+}
+.badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--mist);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+}
+
+/* Thinking / Generating status line — plain text, no glyph.
+   script.js swaps the text between the two states and removes this
+   row the instant the first real chunk arrives. */
+.thinking .bubble {
+  display: flex;
+  align-items: center;
+  color: var(--mist);
+  font-size: 13px;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+}
+
+/* ── Composer ──────────────────────────────────────────────────────── */
+.composer-dock {
+  width: 100%;
+  margin: 0 auto;
+}
+/* Active (post first-message) state: chat-scroll (flex:1, above) has
+   already absorbed the space, so this just adds bottom breathing room. */
+.chat--active .composer-dock {
+  margin: 0 auto 22px;
+}
+
+.composer {
+  max-width: 760px;
+  width: calc(100% - 48px);
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 10px 10px 16px;
+  box-shadow: 0 8px 22px rgba(120, 40, 20, 0.12);
+}
+.composer:focus-within { border-color: var(--border-strong); }
+
+.composer textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.5;
+  max-height: 160px;
+  padding: 6px 0;
+}
+.composer textarea::placeholder { color: var(--mist-dim); }
+
+.composer button {
+  width: 36px; height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--red);
+  color: #FFF6F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+.composer button:hover { background: var(--red-dark); }
+.composer button:active { transform: scale(0.94); }
+.composer button:disabled {
+  background: var(--mist-dim);
+  cursor: not-allowed;
+}
+
+/* ── Scrollbars ────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+/* ── Responsive ────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .sidebar { width: 220px; }
+  .msg-row, .badge-row, .welcome { padding-left: 16px; padding-right: 16px; }
+  .composer { width: calc(100% - 24px); }
+}

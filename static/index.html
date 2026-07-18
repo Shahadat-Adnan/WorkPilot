@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkPilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="app sidebar-collapsed">
+
+  <!-- ── Top bar ─────────────────────────────────────────────── -->
+  <!-- Spans the full width, always visible, never affected by the
+       sidebar's open/collapsed state. This is what fixes the "chat
+       area shifts oddly on collapse" bug — the title/toggle no longer
+       live inside the column that resizes. -->
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path d="M3 6H21M3 12H21M3 18H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="brand-text">
+      <h1>WorkPilot</h1>
+      <p class="brand-sub">AI that can help in Job Hunting</p>
+    </div>
+  </header>
+
+  <div class="app-body">
+
+    <!-- ── Sidebar ───────────────────────────────────────────── -->
+    <!-- Plain flex child. Collapsing it just sets width to 0 and lets
+         .chat (flex: 1) absorb the freed space — no absolute
+         positioning, no reflow edge cases. -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-body" id="sidebarBody">
+        <div class="status-row">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting…</span>
+        </div>
+
+        <details class="dropdown">
+          <summary>General info</summary>
+          <div class="dropdown-body">
+            <section class="panel">
+              <h2>Data index</h2>
+              <dl class="stat-list" id="statList">
+                <div class="stat"><dt>Jobs indexed</dt><dd id="statIndexed">—</dd></div>
+                <div class="stat"><dt>In storage</dt><dd id="statTotal">—</dd></div>
+                <div class="stat"><dt>Last scraped</dt><dd id="statScraped">—</dd></div>
+                <div class="stat"><dt>Roles tracked</dt><dd id="statRoles">—</dd></div>
+              </dl>
+              <button class="btn-ghost" id="reindexBtn">Re-index jobs</button>
+            </section>
+
+            <section class="panel">
+              <h2>Models</h2>
+              <dl class="stat-list">
+                <div class="stat"><dt>Query analysis</dt><dd id="statAnalyzer">—</dd></div>
+                <div class="stat"><dt>Generation</dt><dd id="statGenerator">—</dd></div>
+              </dl>
+            </section>
+          </div>
+        </details>
+
+        <details class="dropdown dropdown-grow">
+          <summary>Sample queries</summary>
+          <div class="dropdown-body dropdown-body-grow">
+            <section class="panel panel-grow">
+              <h2>Try asking</h2>
+              <ul class="example-list" id="exampleList"></ul>
+            </section>
+          </div>
+        </details>
+
+        <button class="btn-ghost" id="clearBtn">Clear conversation</button>
+      </div>
+    </aside>
+
+    <!-- ── Main chat ─────────────────────────────────────────── -->
+    <!-- .chat starts in "centered" mode (composer + welcome vertically
+         centered). The first sent message adds .chat--active, which is
+         what actually moves the composer to the bottom via CSS. -->
+    <main class="chat" id="chatMain">
+      <div class="chat-scroll" id="chatScroll">
+        <div class="welcome" id="welcome">
+          <h2>Scanning the job market for you</h2>
+          <p>Ask about openings, compare roles across cities, or get skill guidance for tech careers in India.</p>
+        </div>
+      </div>
+
+      <div class="composer-dock" id="composerDock">
+        <form class="composer" id="composer">
+          <textarea
+            id="queryInput"
+            placeholder="Ask about jobs, skills, or the market…"
+            rows="1"
+            autocomplete="off"
+          ></textarea>
+          <button type="submit" id="sendBtn" aria-label="Send">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M4 12L20 4L13 20L11 13L4 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="/static/script.js"></script>
+</body>
+</html>

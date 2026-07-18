@@ -1,0 +1,9 @@
+2026-07-17 12:14:55 | INFO | src.storage.archive_manager | Archived errors.log -> errors_20260717_121455_945137.log
+2026-07-17 12:14:55 | INFO | src.pipeline.scraping_pipeline | Scraping role: 'AI Engineer' in 'India'
+2026-07-17 12:15:02 | INFO | JobSiteScraper | Browser started.
+2026-07-17 12:15:02 | INFO | JobSiteScraper | Loading page: https://www.linkedin.com/jobs/search?keywords=AI+Engineer&location=India&start=0&f_TPR=r259200&sortBy=DD
+2026-07-17 12:15:08 | INFO | JobSiteScraper | Loading page: https://in.linkedin.com/jobs/view/ai-ml-engineer-at-accenture-in-india-4441631370?position=1&pageNum=0&refId=NCy8XWoZ%2FkQRB3xDDaeZtg%3D%3D&trackingId=JkIMkiIjcOTQyxXzYEXIuQ%3D%3D
+2026-07-17 12:15:12 | INFO | JobSiteScraper | Loading page: https://in.linkedin.com/jobs/view/ai-engineer-at-goml-4439858340?position=2&pageNum=0&refId=NCy8XWoZ%2FkQRB3xDDaeZtg%3D%3D&trackingId=yESLXsgmF4MuF3E1mVWVSw%3D%3D
+2026-07-17 12:15:15 | INFO | JobSiteScraper | Loading page: https://in.linkedin.com/jobs/view/generative-ai-engineer-at-habilelabs-4439988126?position=3&pageNum=0&refId=NCy8XWoZ%2FkQRB3xDDaeZtg%3D%3D&trackingId=XBYh56l7izYqf2ngG7694g%3D%3D
+2026-07-17 12:15:18 | INFO | JobSiteScraper | Browser closed.
+2026-07-17 18:45:58 | INFO | daily_scrape_sync | Starting full role sweep across all sites, location='India'...

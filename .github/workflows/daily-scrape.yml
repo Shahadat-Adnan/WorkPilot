@@ -1,0 +1,64 @@
+name: Daily job scrape
+
+# CHANGED: this workflow used to just curl the Space's endpoint and let
+# the Space itself run Playwright — that meant a 15-30 minute Chromium
+# scrape competed for CPU with the same container serving live chat
+# requests. The scrape now runs entirely HERE, on GitHub's own runner
+# (free, disposable, never touches the deployed app's resources), pushes
+# straight to Supabase, then makes one lightweight call to the Space just
+# to say "new data's in Supabase, go reindex" — a Supabase fetch + embed
+# pass (seconds to low minutes), not a browser session.
+
+on:
+  schedule:
+    # Runs once daily. GitHub's scheduler queues jobs against shared
+    # infrastructure and does NOT guarantee this fires at exactly
+    # 03:17 UTC — under load it can slip by minutes to (rarely) an
+    # hour. That slack is a feature here, not a bug: "once every ~24h,
+    # exact time doesn't matter" is precisely what was asked for,
+    # without needing to hand-build actual randomization.
+    - cron: '17 3 * * *'
+  workflow_dispatch: {}   # manual "Run workflow" button in the Actions tab, for testing without waiting for the schedule
+
+jobs:
+  scrape-and-sync:
+    runs-on: ubuntu-latest
+    # Scraping all TARGET_JOB_ROLES across every registered site typically
+    # takes 15-30 minutes; this is a generous ceiling so a genuinely stuck
+    # run gets killed rather than burning the whole month's free CI minutes
+    # on one hung job (public repos get unlimited free minutes, but this
+    # is still good hygiene rather than something to rely on).
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Run scrape + push to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: python scripts/daily_scrape_sync.py
+
+      - name: Tell the Space to reindex from Supabase
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            "${{ secrets.HF_SPACE_URL }}/api/admin/reindex-from-supabase" \
+            -H "Authorization: Bearer ${{ secrets.ADMIN_TRIGGER_TOKEN }}")
+
+          echo "Response code: $response"
+
+          if [ "$response" != "200" ]; then
+            echo "Reindex trigger failed (HTTP $response) — check the Space is awake and ADMIN_TRIGGER_TOKEN matches on both sides."
+            echo "Not fatal to this run — data's already safely in Supabase either way, and the Space's own periodic reindex loop will pick it up within REINDEX_CHECK_INTERVAL_MINUTES regardless."
+            exit 0
+          fi
+
+          echo "Space reindexed successfully from the fresh Supabase data."
