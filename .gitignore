@@ -18,6 +18,7 @@ data/current/
 
 # Logs
 logs/*.log
+logs/archive
 
 # OS/editor
 .DS_Store
