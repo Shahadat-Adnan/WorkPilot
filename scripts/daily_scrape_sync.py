@@ -45,7 +45,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 from src.pipeline import ScrapingPipeline
 from src.config import settings
-from src.storage.supabase_store import save_scrape_run, prune_old_runs, RUNS_TO_KEEP
+from src.storage.supabase_store import save_scrape_run, prune_expired_runs, RETENTION_HOURS
 from src.logging_system import setup_logging, get_logger
 
 logger = get_logger("daily_scrape_sync")
@@ -79,8 +79,8 @@ def main() -> None:
     run_id = save_scrape_run(jobs)
     logger.info(f"Pushed {len(jobs)} jobs to Supabase under run_id={run_id}.")
 
-    prune_old_runs()
-    logger.info(f"Pruned Supabase to the last {RUNS_TO_KEEP} runs.")
+    prune_expired_runs()
+    logger.info(f"Removed scrape runs older than {RETENTION_HOURS} hours.")
 
 
 if __name__ == "__main__":
