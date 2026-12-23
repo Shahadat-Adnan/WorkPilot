@@ -20,6 +20,7 @@ import os
 from datetime import datetime, timezone
 
 RUNS_TO_KEEP = 5
+PAGE_SIZE = 500  # Stay below the common PostgREST 1,000-row response cap.
 
 
 def _client():
@@ -67,17 +68,51 @@ def save_scrape_run(jobs: list[dict]) -> str:
     return run_id
 
 
-def prune_old_runs(keep: int = RUNS_TO_KEEP) -> None:
-    """Deletes every row belonging to any run beyond the `keep` most recent."""
-    client = _client()
+def _select_all_rows(client, columns: str, order_column: str, desc: bool = False) -> list[dict]:
+    """
+    Read a complete table projection in deterministic pages.
 
-    result = (
-        client.table("job_postings")
-        .select("run_id")
-        .order("run_id", desc=True)
-        .execute()
-    )
-    distinct_runs = sorted({row["run_id"] for row in result.data}, reverse=True)
+    Supabase/PostgREST commonly limits a response to 1,000 rows. The
+    scraper retains multiple runs, so relying on one unpaged response
+    can silently omit older run IDs or jobs as the dataset grows.
+    """
+    rows: list[dict] = []
+    offset = 0
+
+    while True:
+        result = (
+            client.table("job_postings")
+            .select(columns)
+            .order(order_column, desc=desc)
+            .range(offset, offset + PAGE_SIZE - 1)
+            .execute()
+        )
+        page = result.data or []
+        rows.extend(page)
+
+        if len(page) < PAGE_SIZE:
+            break
+        offset += PAGE_SIZE
+
+    return rows
+
+
+def prune_old_runs(keep: int = RUNS_TO_KEEP) -> None:
+    """Retain the newest `keep` complete scrape runs and delete older runs."""
+    if keep < 1:
+        raise ValueError("keep must be at least 1; refusing to delete every scrape run.")
+
+    client = _client()
+    run_rows = _select_all_rows(client, "run_id", "run_id", desc=True)
+
+    # Preserve ordering from the descending query while removing duplicates.
+    distinct_runs: list[str] = []
+    seen_runs: set[str] = set()
+    for row in run_rows:
+        run_id = row.get("run_id")
+        if run_id and run_id not in seen_runs:
+            seen_runs.add(run_id)
+            distinct_runs.append(run_id)
 
     if len(distinct_runs) <= keep:
         return
@@ -125,20 +160,32 @@ def fetch_recent_jobs() -> list[dict]:
     """
     client = _client()
 
-    result = (
-        client.table("job_postings")
-        .select("*")
-        .order("scraped_at", desc=True)
-        .execute()
-    )
+    rows: list[dict] = []
+    offset = 0
+    while True:
+        result = (
+            client.table("job_postings")
+            .select("*")
+            .order("scraped_at", desc=True)
+            .order("url", desc=False)
+            .range(offset, offset + PAGE_SIZE - 1)
+            .execute()
+        )
+        page = result.data or []
+        rows.extend(page)
+
+        if len(page) < PAGE_SIZE:
+            break
+        offset += PAGE_SIZE
 
     seen_urls: set[str] = set()
     jobs: list[dict] = []
-    for row in result.data:
+    for row in rows:
         url = row.get("url")
-        if url in seen_urls:
+        if url and url in seen_urls:
             continue
-        seen_urls.add(url)
+        if url:
+            seen_urls.add(url)
         jobs.append({
             "title":       row.get("title"),
             "company":     row.get("company"),

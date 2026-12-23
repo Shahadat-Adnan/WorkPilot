@@ -70,8 +70,11 @@ def main() -> None:
     logger.info(f"Scrape done — {len(jobs)} jobs found, saved locally to data/current/ as usual.")
 
     if not jobs:
-        logger.warning("Scrape returned zero jobs — nothing to push to Supabase this run.")
-        return
+        logger.error(
+            "Scrape returned zero jobs. Refusing to report a successful sync; "
+            "check scraper output and source-site availability."
+        )
+        sys.exit(1)
 
     run_id = save_scrape_run(jobs)
     logger.info(f"Pushed {len(jobs)} jobs to Supabase under run_id={run_id}.")

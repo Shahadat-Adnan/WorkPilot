@@ -44,7 +44,7 @@ logger = get_logger(__name__)
 
 # Mutable holder instead of a bare global — avoids "global" statements
 # scattered across handlers, same object referenced everywhere below.
-state: dict = {"agent": None, "index_count": 0}
+state: dict = {"agent": None, "index_count": 0, "jobs_source": "local disk"}
 
 # Guards every actual run_ingestion() call (the periodic background
 # check below, the manual POST /api/reindex, AND the post-scrape
@@ -67,10 +67,13 @@ def _load_latest_jobs() -> list[dict]:
             from src.storage.supabase_store import fetch_recent_jobs
             jobs = fetch_recent_jobs()
             if jobs:
+                state["jobs_source"] = "Supabase"
                 return jobs
             logger.warning("Supabase returned zero jobs — falling back to local disk.")
         except Exception:
             logger.exception("Supabase pull failed — falling back to local disk.")
+
+    state["jobs_source"] = "local disk"
     return StorageManager().load_current_jobs()
 
 
@@ -115,7 +118,7 @@ def _bootstrap() -> None:
     # _load_latest_jobs() for the shared "prefer Supabase" logic used
     # here, in the periodic loop below, and in the admin reindex endpoint.
     jobs = _load_latest_jobs()
-    logger.info(f"Loaded {len(jobs)} jobs at boot ({'Supabase' if os.getenv('SUPABASE_URL') else 'local disk'}).")
+    logger.info(f"Loaded {len(jobs)} jobs at boot (source: {state['jobs_source']}).")
 
     state["jobs"] = jobs   # /api/status reads this instead of hitting disk/Supabase again
 
@@ -242,6 +245,7 @@ def get_status():
     return {
         "index_count":   state["index_count"],
         "total_jobs":    len(jobs),
+        "data_source":   state.get("jobs_source", "unknown"),
         "last_scraped":  str(latest.get("scraped_at", ""))[:19] if latest else None,
         "sources":       _source_counts(jobs),
         "roles_tracked": len(TARGET_JOB_ROLES),

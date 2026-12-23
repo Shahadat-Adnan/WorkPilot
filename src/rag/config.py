@@ -140,8 +140,8 @@ ANALYZER_MODEL  = "llama3.2:1b"
 # Both are OpenRouter model IDs, not Ollama tags.
 OPENROUTER_API_KEY  = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-GENERATOR_MODEL     = "openai/gpt-oss-20b:free"
-FALLBACK_MODEL      = "google/gemma-4-31b-it:free"
+GENERATOR_MODEL     = os.getenv("GENERATOR_MODEL", "nvidia/nemotron-3.5-lightning:free")
+FALLBACK_MODEL      = os.getenv("FALLBACK_MODEL", "prime-intellect/intellect-4:free")
 
 # Per-attempt timeout and retry count, applied identically to BOTH the
 # main and fallback OpenRouter clients (see generator.py's
